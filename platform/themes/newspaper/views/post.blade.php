@@ -122,6 +122,9 @@
         <div class="article-body" role="article" aria-label="Article content">
             {!! $normalizedArticleBody !!}
         </div>
+        <a class="article-outline-back" data-outline-back href="#articleOutlineTitle" hidden>
+            {{ __('Back to contents') }} <span aria-hidden="true">↑</span>
+        </a>
     </div>
 </article>
 

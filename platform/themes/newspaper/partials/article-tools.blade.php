@@ -46,35 +46,37 @@
             <span data-save-label>Save</span>
         </button>
 
-        <div class="article-share">
-            <button type="button" class="article-share-native" data-share-native hidden>
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 16V4"/><path d="M8 8l4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
-                Share
-            </button>
-            <span class="article-share-label" aria-hidden="true">Share</span>
-            <div class="article-share-links">
-                @foreach ($shareTargets as $target)
-                    <a
-                        class="article-share-link"
-                        data-share-target="{{ $target['slug'] }}"
-                        href="{{ $target['url'] }}"
-                        target="_blank"
-                        rel="noopener noreferrer nofollow"
-                        aria-label="Share on {{ $target['label'] }}"
-                        title="Share on {{ $target['label'] }}"
-                    >{{ $target['short'] }}</a>
-                @endforeach
-                <button type="button" class="article-share-copy" data-copy-link aria-label="Copy link to this article">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
-                    <span data-copy-label>Copy link</span>
-                </button>
+        <details class="article-share article-share-disclosure">
+            <summary>{{ __('Share') }}</summary>
+            <div class="article-share-panel">
+                <div class="article-share-actions">
+                    <button type="button" class="article-share-native" data-share-native hidden>{{ __('Share with an app') }}</button>
+                    <button type="button" class="article-share-copy" data-copy-link data-share-url="{{ $shareUrl }}" hidden>
+                        <span data-copy-label>{{ __('Copy link') }}</span>
+                    </button>
+                    <span class="sr-only" data-copy-status role="status"></span>
+                </div>
+                <div class="article-share-links" aria-label="{{ __('Share on a platform') }}">
+                    @foreach ($shareTargets as $target)
+                        <a
+                            class="article-share-link"
+                            data-share-target="{{ $target['slug'] }}"
+                            href="{{ $target['url'] }}"
+                            target="_blank"
+                            rel="noopener noreferrer nofollow"
+                            aria-label="Share on {{ $target['label'] }}"
+                            title="Share on {{ $target['label'] }}"
+                        >{{ $target['short'] }}</a>
+                    @endforeach
+                </div>
             </div>
-        </div>
+        </details>
+        <div class="article-chat-slot" data-article-chat-slot></div>
     </div>
 </div>
 
 {{-- Populated client-side from the article's own headings. --}}
 <nav class="article-outline" id="articleOutline" aria-label="Article outline" hidden>
-    <h2 class="article-outline-title">In this article</h2>
+    <h2 class="article-outline-title" id="articleOutlineTitle" tabindex="-1">{{ __('In this article') }}</h2>
     <ol class="article-outline-list" id="articleOutlineList"></ol>
 </nav>
