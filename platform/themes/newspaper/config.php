@@ -28,15 +28,12 @@ return [
             $performanceCssPath = __DIR__ . '/public/css/performance.css';
             $performanceJsPath = __DIR__ . '/public/js/performance.js';
             $searchSuggestJsPath = __DIR__ . '/public/js/search-suggest.js';
-            $articleToolsJsPath = __DIR__ . '/public/js/article-tools.js';
+            $savedStoriesJsPath = __DIR__ . '/public/js/saved-stories.js';
             $clarityJsVersion = file_exists($clarityJsPath) ? (string) filemtime($clarityJsPath) : $version;
             $performanceCssVersion = file_exists($performanceCssPath) ? (string) filemtime($performanceCssPath) : $version;
             $performanceJsVersion = file_exists($performanceJsPath) ? (string) filemtime($performanceJsPath) : $version;
             $searchSuggestJsVersion = file_exists($searchSuggestJsPath) ? (string) filemtime($searchSuggestJsPath) : $version;
-            $articleToolsJsVersion = file_exists($articleToolsJsPath) ? (string) filemtime($articleToolsJsPath) : $version;
-            // article-tools.js is registered per-view in views/post.blade.php:
-            // it only serves article pages (progress bar, outline, save-for-later)
-            // and was dead weight (15 KB) on every other page.
+            $savedStoriesJsVersion = file_exists($savedStoriesJsPath) ? (string) filemtime($savedStoriesJsPath) : $version;
 
             // Add custom CSS/JS
             // Fonts load first so the @font-face rules are available before any
@@ -149,7 +146,13 @@ return [
                 ->usePath()
                 ->add('search-suggest-js', 'js/search-suggest.js', ['newspaper-js'], [], $searchSuggestJsVersion);
 
-            // (article-tools-js moved to views/post.blade.php — article-only.)
+            // The Saved drawer lives in the shared header. Keep progress,
+            // outline and sharing in the separate article-only script.
+            $theme
+                ->asset()
+                ->container('footer')
+                ->usePath()
+                ->add('saved-stories-js', 'js/saved-stories.js', [], [], $savedStoriesJsVersion);
 
             // Drop the language plugin's public switcher assets. language-public.js
             // only binds to `.language-wrapper` and language-public.css only styles

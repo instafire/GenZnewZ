@@ -162,7 +162,9 @@
 </footer>
 
 
-{!! Theme::partial('news-chat-widget') !!}
+@unless (Theme::get('frontPageTools'))
+    {!! Theme::partial('news-chat-widget') !!}
+@endunless
 
 
 {!! Theme::footer() !!}

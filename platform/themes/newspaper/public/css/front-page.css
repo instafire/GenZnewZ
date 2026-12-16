@@ -120,7 +120,7 @@ body.dark-mode .paper-edition {
     display: inline-flex;
     align-items: center;
     gap: .35em;
-    min-height: 44px;
+    min-height: 48px;
     color: inherit;
     font: 600 .875rem/1.35 var(--gzn-font-body);
     text-decoration: none;
@@ -338,7 +338,7 @@ body.dark-mode .paper-edition {
     .front-page, .newsroom-front .homepage-hero-disclosure, .newsroom-front .gzn-topics {
         width: calc(100% - 32px);
     }
-    .front-heading { padding-bottom: 2px; margin-bottom: 16px; }
+    .front-heading { padding-bottom: 0; margin-bottom: 14px; }
     .front-heading nav { width: 100%; gap: 0 .65rem; }
     .front-heading a { font-size: .8rem; }
     .front-grid { grid-template-columns: minmax(0, 1fr); gap: 18px; }
@@ -370,6 +370,46 @@ body.dark-mode .paper-edition {
 
 @media (min-width: 356px) and (max-width: 380px) {
     .front-heading a { font-size: .75rem; }
+}
+
+.saved-drawer:not([hidden]) ~ .nyt-header .gzn-news-chat { visibility: hidden; }
+.saved-drawer .saved-drawer-empty { color: #626973; }
+
+/* The mobile nav already has a 48px gap between Menu and Search.
+   Use it for the real controls, not cloned toggles with separate state. */
+@media screen and (max-width: 768px) {
+    .nyt-header { display: grid; grid-template-columns: minmax(0, 1fr); }
+    .nyt-header .header-main { grid-area: 1 / 1; }
+    .nyt-header .header-nav { grid-area: 2 / 1; }
+    .nyt-header .header-top-bar {
+        display: flex;
+        grid-area: 2 / 1;
+        justify-self: center;
+        padding: 0;
+        border: 0;
+        position: relative;
+    }
+    .header-top-bar .header-date,
+    .header-tools > a { display: none; }
+    .header-tools { align-items: center; gap: clamp(2px, 2vw, 16px); }
+    .header-tools .saved-toggle,
+    .header-tools .dark-mode-toggle { min-width: 48px; min-height: 48px; justify-content: center; }
+    .header-tools .saved-toggle { padding-inline: 3px; gap: 3px; font: 600 .8rem/1.25 var(--gzn-font-body); }
+    .header-tools .saved-toggle > [aria-hidden] { display: none; }
+    .header-tools .saved-toggle-label { display: inline; }
+    .header-tools .gzn-news-chat { position: static; }
+    .header-tools .gzn-news-chat__trigger { border: 0; background: transparent; box-shadow: none; height: 48px; }
+    .header-tools .gzn-news-chat__trigger-dot { font-size: .7rem; height: 30px; }
+    body.dark-mode .header-tools .gzn-news-chat__trigger-dot { background: #eee; color: #14171b; }
+    .header-tools .gzn-news-chat__panel {
+        position: fixed;
+        z-index: 8500;
+        right: 12px;
+        bottom: calc(12px + var(--gzn-news-chat-notice-offset) + env(safe-area-inset-bottom, 0px));
+        width: min(380px, 100vw - 24px);
+        max-height: calc(100dvh - 24px - var(--gzn-news-chat-notice-offset));
+        margin: 0;
+    }
 }
 
 @media print {

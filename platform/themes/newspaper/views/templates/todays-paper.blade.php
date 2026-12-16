@@ -4,6 +4,7 @@
     use Botble\SeoHelper\Facades\SeoHelper;
 
     Theme::asset()->style('paper-font', 'https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&display=swap');
+    Theme::set('frontPageTools', true);
     Theme::asset()->usePath()->add(
         'front-page-css', 'css/front-page.css', ['theme-dark-css'], [],
         (string) filemtime(platform_path('themes/newspaper/public/css/front-page.css'))

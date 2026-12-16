@@ -9,6 +9,8 @@ use DOMDocument;
 use DOMXPath;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use Tests\Concerns\CreatesPosts;
 use Tests\TestCase;
 use Tests\Traits\RefreshDatabaseWithPlugins;
@@ -142,6 +144,36 @@ class NewsroomFrontTest extends TestCase
         $this->assertCount(0, $page->query('//*[@id="paper-world" or @id="paper-culture"]'));
     }
 
+    public function test_front_page_assets_match_the_public_copies(): void
+    {
+        foreach (['css/front-page.css', 'js/saved-stories.js', 'js/article-tools.js'] as $asset) {
+            $this->assertFileEquals(
+                platform_path('themes/newspaper/public/' . $asset),
+                public_path('themes/newspaper/public/' . $asset)
+            );
+        }
+    }
+
+    // Botble keeps registered theme assets across test applications. Isolate
+    // this article-only registration so order cannot pollute front page tests.
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function test_article_keeps_its_tools_alongside_one_shared_saved_drawer(): void
+    {
+        $story = $this->createPost();
+        // The test harness registers post slugs but not the blog's public-page filter.
+        add_filter(BASE_FILTER_PUBLIC_SINGLE_DATA, fn () => [
+            'view' => 'post',
+            'default_view' => 'plugins/blog::themes.post',
+            'data' => ['post' => $story],
+            'slug' => $story->slug,
+        ], 2);
+        $response = $this->get($story->url);
+        $response->assertOk()->assertSee('data-save-article')->assertSee('/js/article-tools.js');
+        $this->assertSame(1, substr_count($response->getContent(), '/js/saved-stories.js'));
+        $this->assertSame(1, substr_count($response->getContent(), 'id="gzn-news-chat"'));
+    }
+
     private function page(string $path): DOMXPath
     {
         $response = $this->get($path);
@@ -149,6 +181,14 @@ class NewsroomFrontTest extends TestCase
         $document = new DOMDocument();
         $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
 
-        return new DOMXPath($document);
+        $page = new DOMXPath($document);
+        $this->assertCount(1, $page->query('//*[@id="gzn-news-chat"]'));
+        $this->assertCount(1, $page->query('//header//button[@data-chat-toggle]'));
+        $this->assertCount(1, $page->query('//*[@id="darkModeToggle"]'));
+
+        $this->assertCount(1, $page->query('//script[contains(@src, "/js/saved-stories.js")]'));
+        $this->assertCount(0, $page->query('//script[contains(@src, "/js/article-tools.js")]'));
+
+        return $page;
     }
 }

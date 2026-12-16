@@ -18,7 +18,7 @@
 
     $postSeo = app(PostSeoPresentationService::class);
 
-    // Article reading tools (progress bar, outline, sharing, save-for-later).
+    // Article reading tools (progress bar, outline and sharing).
     // Vanilla JS, no dependencies; only meaningful on article pages so it is
     // registered here instead of globally in config.php.
     Theme::asset()
