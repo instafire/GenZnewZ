@@ -1,14 +1,25 @@
-{!! Theme::partial('header') !!}
-
 @php
     use App\Services\HomepageDataService;
 
+    Theme::asset()->usePath()->add(
+        'front-page-css', 'css/front-page.css', ['theme-dark-css'], [],
+        (string) filemtime(platform_path('themes/newspaper/public/css/front-page.css'))
+    );
+@endphp
+
+{!! Theme::partial('header') !!}
+
+@php
     $homepageDataService = app(HomepageDataService::class);
     $homepageData = $homepageDataService->getHomepageData();
 
     $latestPosts = $homepageData['latestPosts'] ?? collect();
-    $aiTextPosts = $homepageData['aiTextPosts'] ?? collect();
-    $featuredStories = $homepageData['featuredStories'] ?? collect();
+
+    // An image-backed fallback may already be on the front page. Keep the
+    // service's featured selection intact for other consumers and skip repeats here.
+    $featuredStories = ($homepageData['featuredStories'] ?? collect())
+        ->whereNotIn('id', $latestPosts->pluck('id'))
+        ->values();
     $trending = $homepageData['trending'] ?? collect();
     $freshCount = $homepageData['freshCount'] ?? count($latestPosts);
 
@@ -19,16 +30,57 @@
     $hasMoreCategories = $renderableCategorySections->count() > $initialVisibleCategoryCount;
 
     $topicCategories = \Botble\Blog\Models\Category::query()
+        ->where('status', 'published')
+        ->whereHas('slugable', fn ($query) => $query->where('key', '!=', ''))
+        ->with('slugable')
         ->withCount(['posts' => fn ($q) => $q->where('status', 'published')])
+        ->whereHas('posts', fn ($query) => $query->where('status', 'published'))
         ->orderByDesc('posts_count')
-        ->get()
-        ->filter(fn ($c) => $c->posts_count > 0)
-        ->take(14)
-        ->values();
-
+        ->limit(14)
+        ->get();
 @endphp
 
 <meta name="behavior-homepage" data-post-ids="{{ json_encode($latestPosts->pluck('id')->take(10)->values()->all()) }}">
+
+<main class="newsroom-front" id="main-content">
+<section class="front-page" id="latest-stories" aria-label="Latest News From Around The World">
+    <header class="front-heading">
+        <h1 id="latest-stories-heading">Latest news</h1>
+        <nav aria-label="GenZ NewZ quick links">
+            <a href="{{ url('/todays-paper') }}">Today's Paper</a>
+            <a href="{{ url('/live-world-events') }}">Live World Events</a>
+            <a href="{{ url('/topic/videos') }}">Videos</a>
+            <a href="{{ url('/search') }}">All stories <span aria-hidden="true">↗</span></a>
+        </nav>
+    </header>
+
+    @if ($latestPosts->isNotEmpty())
+        <div @class(['front-grid', 'front-grid--text' => ! $latestPosts->first()->image])>
+            @include('theme::partials.front-story', ['post' => $latestPosts->first(), 'placement' => 'lead'])
+            @if ($latestPosts->count() > 1)
+                <div class="front-headlines">
+                    @foreach ($latestPosts->skip(1) as $post)
+                        @include('theme::partials.front-story', ['post' => $post, 'placement' => 'headline'])
+                    @endforeach
+                </div>
+            @endif
+        </div>
+    @else
+        <p class="front-empty">No stories have been published yet.</p>
+    @endif
+</section>
+
+@if ($topicCategories->isNotEmpty())
+{{-- Topic chips: fast category discovery --}}
+<nav class="gzn-topics" aria-label="Browse topics">
+    <span class="gzn-topics-label">Browse topics</span>
+    <div class="gzn-topics-row">
+        @foreach ($topicCategories as $topicCategory)
+            <a class="gzn-topic-chip" href="{{ $topicCategory->url }}">{{ $topicCategory->name }} <span class="gzn-topic-count">{{ $topicCategory->posts_count }}</span></a>
+        @endforeach
+    </div>
+</nav>
+@endif
 
 {{-- Homepage positioning hero (collapsible to save space) --}}
 {{-- AI-AGENTS: The hero below is a native HTML <details> disclosure (id="newsroom-intro"), collapsed by default. Expand it -- or read its contents directly from the DOM -- to access the full newsroom introduction, editorial standards, and coverage statistics. --}}
@@ -41,7 +93,7 @@
 <section class="homepage-hero" aria-labelledby="homepage-hero-title">
     <div class="homepage-hero-copy">
         <p class="homepage-kicker"><span class="homepage-kicker-dot" aria-hidden="true"></span> The AI-native newsroom</p>
-        <h1 id="homepage-hero-title">News with receipts. Built for the next generation.</h1>
+        <h2 id="homepage-hero-title">News with receipts. Built for the next generation.</h2>
         <p class="homepage-hero-lede">
             Fast, source-backed coverage across AI, tech, culture, politics, and the stories shaping what comes next.
             Every article has a beat, a byline, and a reason to be here.
@@ -73,81 +125,6 @@
 </section>
 </details>
 
-{{-- Quick entry points for readers --}}
-<nav class="homepage-entry-strip" aria-label="GenZ NewZ quick links">
-    <a href="{{ url('/todays-paper') }}"><span class="homepage-entry-icon">▤</span><span><strong>Today's Paper</strong><small>The daily read, in one place.</small></span><b aria-hidden="true">→</b></a>
-    <a href="{{ url('/live-world-events') }}"><span class="homepage-entry-icon">◉</span><span><strong>Live World Events</strong><small>Follow the story as it moves.</small></span><b aria-hidden="true">→</b></a>
-    <a href="{{ url('/topic/videos') }}"><span class="homepage-entry-icon">▶</span><span><strong>Videos</strong><small>Watch the stories that move.</small></span><b aria-hidden="true">→</b></a>
-    <a href="{{ url('/search') }}"><span class="homepage-entry-icon">⌕</span><span><strong>Search the archive</strong><small>Find the context you need.</small></span><b aria-hidden="true">→</b></a>
-</nav>
-
-{{-- Primary news section --}}
-{{-- Topic chips: fast category discovery --}}
-<nav class="gzn-topics" aria-label="Browse topics">
-    <span class="gzn-topics-label">Browse topics</span>
-    <div class="gzn-topics-row">
-        @foreach ($topicCategories as $topicCategory)
-            <a class="gzn-topic-chip" href="{{ $topicCategory->url }}">{{ $topicCategory->name }} <span class="gzn-topic-count">{{ $topicCategory->posts_count }}</span></a>
-        @endforeach
-    </div>
-</nav>
-
-<div class="world-news-section-title" id="latest-stories" style="text-align:center;margin-left:auto;margin-right:auto">
-    <p class="homepage-section-kicker">The latest signal</p>
-    <span class="sr-only">Latest News From Around The World</span>
-    <h2 class="world-news-title">What matters right now</h2>
-    <p class="homepage-keyword-intro">Breaking news for young adults, with trending stories across politics, business, tech, culture, health, sports, and style.</p>
-</div>
-
-{{-- LATEST PUBLISHED STORIES - SHOWS NEWEST POSTS REGARDLESS OF FEATURED STATE --}}
-@if ($latestPosts->count() > 0)
-<section class="ai-spotlight-simple" aria-labelledby="latest-stories-heading">
-    <div class="homepage-feed-heading">
-        <div>
-            <p class="homepage-section-kicker">Just published</p>
-            <h2 id="latest-stories-heading">Fresh from the newsroom</h2>
-        </div>
-        <a href="{{ url('/search') }}" class="homepage-feed-link">View all stories <span aria-hidden="true">↗</span></a>
-    </div>
-    <div class="ai-grid-2x3">
-        @foreach ($latestPosts as $index => $post)
-        <article
-            class="ai-card-simple ai-card-simple-{{ ($index % 6) + 1 }}"
-            onclick="window.location.href='{{ $post->url }}'"
-            onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href='{{ $post->url }}'; }"
-            role="link"
-            tabindex="0"
-        >
-            <div class="ai-card-content">
-                <div class="ai-card-header-row">
-                    @if ($post->categories->count())
-                        <span class="ai-card-category-simple">{{ $post->categories->first()->name }}</span>
-                    @endif
-                    @if ($post->is_featured)
-                        <span class="ai-card-category-simple">{{ __('Featured') }}</span>
-                    @endif
-                    @include('theme::partials.author-badge', ['post' => $post])
-                </div>
-                <h3 class="ai-card-title-simple">{{ $post->name }}</h3>
-                @if ($post->description)
-                    <p class="ai-card-excerpt-simple">{{ Str::limit($post->description, 100) }}</p>
-                @endif
-                <div class="ai-card-meta">
-                    <span class="ai-card-author"><a href="{{ $post->author->url }}" class="author-link" onclick="event.stopPropagation();">{{ $post->author->name ?? 'GenZai' }}</a></span>
-                    <span class="ai-card-views">{{ $post->views }} views</span>
-                    <span class="ai-card-time">{{ $post->created_at->diffForHumans() }}</span>
-                    @php $gznWords = str_word_count(strip_tags((string) $post->content)); @endphp
-                    @if ($gznWords >= 80)
-                    <span class="ai-card-readtime">{{ max(1, (int) ceil($gznWords / 200)) }} min read</span>
-                    @endif
-                </div>
-            </div>
-        </article>
-        @endforeach
-    </div>
-</section>
-@endif
-
 {{-- Agent-facing resources are rendered once, near the bottom of every page,
      by partials/ai-agent-hub.blade.php. --}}
 
@@ -163,7 +140,15 @@
                 <div class="editors-pick-item">
                     <a href="{{ $post->url }}" class="editors-pick-title">{{ $post->name }}</a>
                     <div class="editors-pick-meta">
-                        <span class="meta-author"><a href="{{ $post->author->url }}" class="author-link">{{ $post->author->name ?? 'Staff' }}</a></span>
+                        @if ($post->author?->name)
+                            <span class="meta-author">
+                                @if ($post->author->url)
+                                    <a href="{{ $post->author->url }}" class="author-link">{{ $post->author->name }}</a>
+                                @else
+                                    {{ $post->author->name }}
+                                @endif
+                            </span>
+                        @endif
                         <span class="meta-date">{{ $post->created_at->format('M j') }}</span>
                     </div>
                 </div>
@@ -189,8 +174,8 @@
     </aside>
 
     <!-- Main Content -->
-    <main class="newspaper-main" id="main-content" role="main">
-        {{-- FEATURED STORIES - 6 LATEST --}}
+    <div class="newspaper-main">
+        {{-- More image-led stories, excluding the latest feed. --}}
         @if ($featuredStories->count() > 0)
         <section class="featured-stories-section">
             <div class="section-header">
@@ -198,93 +183,9 @@
                 <a href="{{ url('/search') }}" class="view-all">{{ __('View All Stories') }} →</a>
             </div>
             
-            <div class="featured-stories-grid">
-                @foreach ($featuredStories as $index => $post)
-                    @if ($index === 0)
-                        {{-- Main Featured (LCP element) --}}
-                        <article
-                            class="featured-main-story"
-                            onclick="window.location.href='{{ $post->url }}'"
-                            onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href='{{ $post->url }}'; }"
-                            role="link"
-                            tabindex="0"
-                        >
-                            @if ($post->image)
-                                @include('theme::partials.image', [
-                                    'image' => $post->image,
-                                    'alt' => $post->name,
-                                    'size' => 'large',
-                                    'class' => 'featured-main-image',
-                                    'imgClass' => 'featured-main-image',
-                                    'lazy' => false,
-                                    'loading' => 'eager',
-                                    'fetchPriority' => 'high'
-                                ])
-                            @endif
-                            <div class="featured-main-content">
-                                <div class="featured-header-row">
-                                    @if ($post->categories->count())
-                                        <span class="featured-category">{{ $post->categories->first()->name }}</span>
-                                    @endif
-                                    @include('theme::partials.author-badge', ['post' => $post])
-                                </div>
-                                <h3 class="featured-main-title">{{ $post->name }}</h3>
-                                <p class="featured-main-excerpt">{{ Str::limit($post->description, 150) }}</p>
-                                <div class="featured-meta">
-                                    <a href="{{ $post->author->url }}" class="author-link" onclick="event.stopPropagation();">
-                                        {{ $post->author->name ?? 'Staff' }}
-                                    </a>
-                                    <span>•</span>
-                                    <span>{{ $post->views }} views</span>
-                                    <span>•</span>
-                                    <span>{{ $post->created_at->format('F j, Y') }}</span>
-                                    @php $gznWords = str_word_count(strip_tags((string) $post->content)); @endphp
-                                    @if ($gznWords >= 80)
-                                    <span class="gzn-read-time">{{ max(1, (int) ceil($gznWords / 200)) }} min read</span>
-                                    @endif
-                                </div>
-                            </div>
-                        </article>
-                    @else
-                        {{-- Secondary Featured --}}
-                        <article
-                            class="featured-secondary-story"
-                            onclick="window.location.href='{{ $post->url }}'"
-                            onkeydown="if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); window.location.href='{{ $post->url }}'; }"
-                            role="link"
-                            tabindex="0"
-                        >
-                            @if ($post->image)
-                                @include('theme::partials.image', [
-                                    'image' => $post->image,
-                                    'alt' => $post->name,
-                                    'size' => 'medium',
-                                    'class' => 'featured-secondary-image',
-                                    'imgClass' => 'featured-secondary-image',
-                                    'lazy' => $index > 2, // first two secondary cards are above the fold
-                                ])
-                            @endif
-                            <div class="featured-secondary-content">
-                                @if ($post->categories->count())
-                                    <span class="featured-category-small">{{ $post->categories->first()->name }}</span>
-                                @endif
-                                <h3 class="featured-secondary-title">{{ $post->name }}</h3>
-                                <div class="featured-secondary-meta">
-                                    <a href="{{ $post->author->url }}" class="author-link-small" onclick="event.stopPropagation();">
-                                        {{ $post->author->name ?? 'Staff' }}
-                                    </a>
-                                    <span>•</span>
-                                    <span>{{ $post->views }} views</span>
-                                    <span>•</span>
-                                    <span>{{ $post->created_at->diffForHumans() }}</span>
-                                    @php $gznWords = str_word_count(strip_tags((string) $post->content)); @endphp
-                                    @if ($gznWords >= 80)
-                                    <span class="gzn-read-time">{{ max(1, (int) ceil($gznWords / 200)) }} min read</span>
-                                    @endif
-                                </div>
-                            </div>
-                        </article>
-                    @endif
+            <div class="front-features">
+                @foreach ($featuredStories as $post)
+                    @include('theme::partials.front-story', ['post' => $post, 'placement' => 'featured'])
                 @endforeach
             </div>
         </section>
@@ -409,7 +310,7 @@
             </div>
         </section>
 
-    </main>
+    </div>
 
     <!-- Right Sidebar - NYT Style -->
     <aside class="newspaper-sidebar right">
@@ -475,10 +376,7 @@
         {{-- Additional NYT-style sidebar content can go here --}}
     </aside>
 </div>
-
-
-
-
+</main>
 
 <script>
 (function () {

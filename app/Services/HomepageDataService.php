@@ -10,7 +10,7 @@ use Illuminate\Support\Collection;
 
 class HomepageDataService
 {
-    public const CACHE_KEY = 'homepage_data_v5';
+    public const CACHE_KEY = 'homepage_data_v6';
 
     /**
      * Homepage category sections render into a fixed three-column grid, so a
@@ -58,19 +58,23 @@ class HomepageDataService
             $homepagePostQuery = function () use ($homepagePostColumns) {
                 return Post::query()
                     ->select($homepagePostColumns)
+                    ->where('created_at', '<=', now())
+                    ->whereHas('slugable', fn ($query) => $query->where('key', '!=', ''))
                     ->with([
                         'slugable',
                         // Load full categories; Botble's Category model uses traits/casts
                         // (HasTreeCategory, BaseStatusEnum, etc.) that need all columns.
                         // Selecting only id/name can silently break BelongsToMany hydration.
-                        'categories',
-                        'author',
+                        'categories' => fn ($query) => $query->where('categories.status', 'published'),
+                        'author' => fn ($relation) => $relation->morphWith([Author::class => ['slugable']]),
                     ]);
             };
 
             $latestPosts = $homepagePostQuery()
+                ->with('metadata')
                 ->where('status', 'published')
                 ->orderByDesc('created_at')
+                ->orderByDesc('id')
                 ->take(6)
                 ->get();
 
@@ -131,8 +135,11 @@ class HomepageDataService
                 $featuredStories = $featuredStories->merge($featuredFallback);
             }
 
+            $featuredStories->loadMissing('metadata');
+
             $editorsPicks = $homepagePostQuery()
                 ->where('status', 'published')
+                ->whereNotIn('id', $latestPosts->pluck('id'))
                 ->whereNotIn('id', $aiTextPosts->pluck('id'))
                 ->whereNotIn('id', $featuredStories->pluck('id'))
                 ->orderByDesc('updated_at')
@@ -195,7 +202,8 @@ class HomepageDataService
                 }
             }
 
-            $homepageVisibleIds = $aiTextPosts->pluck('id')
+            $homepageVisibleIds = $latestPosts->pluck('id')
+                ->merge($aiTextPosts->pluck('id'))
                 ->merge($featuredStories->pluck('id'))
                 ->merge($editorsPicks->pluck('id'))
                 ->unique()
