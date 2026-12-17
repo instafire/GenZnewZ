@@ -85,10 +85,11 @@
                 $pexelsPhotographer = $post->getMetaData('pexels_photographer', true);
                 $pexelsPhotographerUrl = $post->getMetaData('pexels_photographer_url', true);
                 $pexelsPhotoUrl = $post->getMetaData('pexels_photo_url', true);
+                $photographerWebsite = $post->getMetaData('photographer_website', true);
             @endphp
             @if (!empty($pexelsPhotographer))
                 <p class="pexels-attribution">
-                    Photo by <a href="{{ $pexelsPhotographerUrl }}" target="_blank" rel="noopener noreferrer">{{ $pexelsPhotographer }}</a>
+                    Photo by <a href="{{ $pexelsPhotographerUrl }}" target="_blank" rel="noopener noreferrer">{{ $pexelsPhotographer }}</a>@if (!empty($photographerWebsite)) (<a href="{{ $photographerWebsite }}" target="_blank" rel="noopener noreferrer">{{ preg_replace('#^https?://#', '', rtrim($photographerWebsite, '/')) }}</a>)@endif
                     on <a href="{{ $pexelsPhotoUrl }}" target="_blank" rel="noopener noreferrer">Pexels</a>
                 </p>
             @endif
