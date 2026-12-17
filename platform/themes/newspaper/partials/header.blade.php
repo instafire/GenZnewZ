@@ -514,7 +514,7 @@
     </div>
 </div>
 
-{{-- Saved stories drawer; populated from localStorage by article-tools.js. --}}
+{{-- Saved stories drawer; populated from localStorage by saved-stories.js. --}}
 <aside class="saved-drawer" id="savedDrawer" aria-label="Saved stories" hidden>
     <div class="saved-drawer-head">
         <h2 class="saved-drawer-title">Saved stories</h2>
@@ -536,6 +536,9 @@
                 <span class="saved-count" data-saved-count hidden></span>
             </button>
             <a href="{{ url('/todays-paper') }}">Today's Paper</a>
+            @if (Theme::get('frontPageTools'))
+                {!! Theme::partial('news-chat-widget') !!}
+            @endif
             <button type="button" class="dark-mode-toggle" id="darkModeToggle" title="Toggle Dark Mode" aria-label="Toggle dark mode" aria-pressed="false">
                 <span class="dark-mode-icon">🌙</span>
             </button>

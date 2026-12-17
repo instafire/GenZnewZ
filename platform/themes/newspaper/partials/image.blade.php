@@ -148,6 +148,7 @@ $isHero = ! $lazy;
     <picture class="optimized-image">
         {{-- Modern formats first; every candidate below is confirmed present on disk. --}}
         <source srcset="{{ $hasSrcset ? implode(', ', $srcset) : $srcUrl }}"
+                @if($hasSrcset && isset($imageSizes)) sizes="{{ $imageSizes }}" @endif
                 type="image/webp"
                 @if($width) width="{{ $width }}" @endif
                 @if($height) height="{{ $height }}" @endif>
@@ -156,7 +157,7 @@ $isHero = ! $lazy;
              alt="{{ $altText }}"
              @if($width) width="{{ $width }}" @endif
              @if($height) height="{{ $height }}" @endif
-             @if($hasSrcset) srcset="{{ implode(', ', $srcset) }}" sizes="{{ $isHero ? '(max-width: 900px) 100vw, 900px' : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px' }}" @endif
+             @if($hasSrcset) srcset="{{ implode(', ', $srcset) }}" sizes="{{ $imageSizes ?? ($isHero ? '(max-width: 900px) 100vw, 900px' : '(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px') }}" @endif
              loading="{{ $loading }}"
              @if($fetchPriority) fetchpriority="{{ $fetchPriority }}" @endif
              decoding="async"

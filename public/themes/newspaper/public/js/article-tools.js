@@ -1,15 +1,13 @@
 /**
- * Article reading tools: progress bar, auto outline, sharing and save-for-later.
+ * Article reading tools: progress bar, auto outline and sharing.
  *
  * Everything is progressive enhancement — with this script absent the article
- * still reads correctly, it just loses the progress bar, outline, copy-link
- * feedback and the saved-stories list.
+ * still reads correctly, it just loses the progress bar, outline and copy-link
+ * feedback. Saved stories are shared with the header in saved-stories.js.
  */
 (function () {
     'use strict';
 
-    var SAVED_KEY = 'gzn_saved_articles';
-    var SAVED_LIMIT = 60;
     var MIN_OUTLINE_HEADINGS = 3;
 
     function onReady(callback) {
@@ -18,33 +16,6 @@
         } else {
             document.addEventListener('DOMContentLoaded', callback, { once: true });
         }
-    }
-
-    function readSaved() {
-        try {
-            var raw = window.localStorage.getItem(SAVED_KEY);
-            var parsed = raw ? JSON.parse(raw) : [];
-            return Array.isArray(parsed) ? parsed : [];
-        } catch (error) {
-            // Private browsing and disabled storage both throw; degrade to an
-            // empty list rather than breaking the rest of the page.
-            return [];
-        }
-    }
-
-    function writeSaved(list) {
-        try {
-            window.localStorage.setItem(SAVED_KEY, JSON.stringify(list.slice(0, SAVED_LIMIT)));
-            return true;
-        } catch (error) {
-            return false;
-        }
-    }
-
-    function isSaved(url) {
-        return readSaved().some(function (item) {
-            return item && item.url === url;
-        });
     }
 
     /* ---------------------------------------------------------------------
@@ -318,177 +289,9 @@
         });
     }
 
-    /* ---------------------------------------------------------------------
-     * Save for later
-     * ------------------------------------------------------------------- */
-
-    function updateSaveButton(button) {
-        var url = button.getAttribute('data-article-url');
-        var label = button.querySelector('[data-save-label]');
-        var saved = isSaved(url);
-
-        button.setAttribute('aria-pressed', saved ? 'true' : 'false');
-        button.classList.toggle('is-saved', saved);
-
-        if (label) {
-            label.textContent = saved ? 'Saved' : 'Save';
-        }
-    }
-
-    function initSaveButton() {
-        var button = document.querySelector('[data-save-article]');
-
-        if (!button) {
-            return;
-        }
-
-        updateSaveButton(button);
-
-        button.addEventListener('click', function () {
-            var url = button.getAttribute('data-article-url');
-            var list = readSaved().filter(function (item) {
-                return item && item.url !== url;
-            });
-
-            if (!isSaved(url)) {
-                list.unshift({
-                    url: url,
-                    title: button.getAttribute('data-article-title') || document.title,
-                    image: button.getAttribute('data-article-image') || '',
-                    savedAt: Date.now(),
-                });
-            }
-
-            if (!writeSaved(list)) {
-                return;
-            }
-
-            updateSaveButton(button);
-            document.dispatchEvent(new CustomEvent('gzn:saved-changed'));
-        });
-    }
-
-    /* ---------------------------------------------------------------------
-     * Saved stories drawer (rendered wherever the header mounts it)
-     * ------------------------------------------------------------------- */
-
-    function initSavedDrawer() {
-        var drawer = document.getElementById('savedDrawer');
-
-        if (!drawer) {
-            return;
-        }
-
-        var list = drawer.querySelector('[data-saved-list]');
-        var empty = drawer.querySelector('[data-saved-empty]');
-        var countBadges = document.querySelectorAll('[data-saved-count]');
-
-        function render() {
-            var items = readSaved();
-
-            countBadges.forEach(function (badge) {
-                badge.textContent = String(items.length);
-                badge.hidden = items.length === 0;
-            });
-
-            if (!list) {
-                return;
-            }
-
-            list.innerHTML = '';
-
-            if (empty) {
-                empty.hidden = items.length > 0;
-            }
-
-            items.forEach(function (item) {
-                var entry = document.createElement('li');
-                entry.className = 'saved-item';
-
-                var link = document.createElement('a');
-                link.className = 'saved-item-link';
-                link.href = item.url;
-
-                if (item.image) {
-                    var img = document.createElement('img');
-                    img.className = 'saved-item-image';
-                    img.src = item.image;
-                    img.alt = '';
-                    img.loading = 'lazy';
-                    img.width = 64;
-                    img.height = 48;
-                    link.appendChild(img);
-                }
-
-                var title = document.createElement('span');
-                title.className = 'saved-item-title';
-                title.textContent = item.title;
-                link.appendChild(title);
-
-                entry.appendChild(link);
-
-                var remove = document.createElement('button');
-                remove.type = 'button';
-                remove.className = 'saved-item-remove';
-                remove.setAttribute('aria-label', 'Remove "' + item.title + '" from saved stories');
-                remove.textContent = '×';
-                remove.addEventListener('click', function () {
-                    writeSaved(
-                        readSaved().filter(function (candidate) {
-                            return candidate && candidate.url !== item.url;
-                        })
-                    );
-                    render();
-                });
-
-                entry.appendChild(remove);
-                list.appendChild(entry);
-            });
-        }
-
-        var toggle = document.querySelector('[data-saved-toggle]');
-
-        if (toggle) {
-            toggle.addEventListener('click', function () {
-                var open = drawer.hasAttribute('hidden');
-
-                if (open) {
-                    drawer.removeAttribute('hidden');
-                } else {
-                    drawer.setAttribute('hidden', 'hidden');
-                }
-
-                toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-            });
-        }
-
-        var close = drawer.querySelector('[data-saved-close]');
-
-        if (close) {
-            close.addEventListener('click', function () {
-                drawer.setAttribute('hidden', 'hidden');
-
-                if (toggle) {
-                    toggle.setAttribute('aria-expanded', 'false');
-                }
-            });
-        }
-
-        render();
-
-        document.addEventListener('gzn:saved-changed', render);
-        document.addEventListener('keydown', function (event) {
-            if (event.key === 'Escape' && !drawer.hasAttribute('hidden')) {
-                drawer.setAttribute('hidden', 'hidden');
-            }
-        });
-    }
-
     onReady(function () {
         initReadingProgress();
         initOutline();
         initShare();
-        initSaveButton();
-        initSavedDrawer();
     });
 }());
