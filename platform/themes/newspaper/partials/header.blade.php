@@ -97,7 +97,8 @@
             $computedTitle = $page->name . ' - ' . $siteTitle;
             $computedDescription = Str::limit(strip_tags($page->description ?: $page->content), 160);
         } elseif (request()->routeIs('public.search')) {
-            $query = $sanitizeSeoText((string) request()->input('q'), 80);
+            $rawSearchQuery = request()->query('q');
+            $query = $sanitizeSeoText(is_string($rawSearchQuery) ? $rawSearchQuery : '', 80);
             $computedTitle = $query !== '' ? 'Search: ' . $query . ' - ' . $siteTitle : 'Search - ' . $siteTitle;
             $computedDescription = $query !== '' ? 'Search results for: ' . $query . ' on ' . $siteTitle . '.' : 'Search results on ' . $siteTitle . '.';
         } elseif (request()->routeIs('member.login')) {
@@ -484,18 +485,19 @@
 </nav>
 
 <!-- Search Overlay -->
-<div class="search-overlay" id="searchOverlay" aria-hidden="true" inert>
+<div class="search-overlay" id="searchOverlay" role="dialog" aria-modal="true" aria-label="Search GenZ NewZ" aria-hidden="true" inert>
     <button type="button" class="search-close" onclick="closeSearch()" aria-label="Close search">&times;</button>
     <div class="search-container">
         <form action="{{ $searchPageUrl }}" method="GET" role="search" autocomplete="off">
             <label class="sr-only" for="headerSearchInput">Search articles</label>
             <input
-                type="text"
+                type="search"
+                enterkeyhint="search"
                 name="q"
                 id="headerSearchInput"
                 class="search-input"
                 placeholder="Search stories, topics, people..."
-                autofocus
+                maxlength="80"
                 autocomplete="off"
                 spellcheck="false"
             >
@@ -508,9 +510,13 @@
             data-suggest-endpoint="{{ url('api/search/suggest') }}"
             hidden
         >
-            <div class="search-suggest-list" id="searchSuggestList" data-suggest-list role="listbox" aria-label="Search suggestions"></div>
-            <p class="sr-only" role="status" aria-live="polite" data-suggest-status></p>
+            <div class="search-suggest-list">
+                <div data-suggest-recents hidden></div>
+                <div id="searchSuggestList" data-suggest-list role="listbox" aria-label="Search suggestions" hidden></div>
+                <button type="button" class="search-suggest-option search-suggest-all" data-suggest-submit hidden></button>
+            </div>
         </div>
+        <p class="sr-only" role="status" aria-live="polite" data-suggest-status></p>
     </div>
 </div>
 

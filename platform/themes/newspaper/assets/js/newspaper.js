@@ -47,7 +47,18 @@
         overlay.classList.add('active');
         setInert(overlay, false);
         document.body.style.overflow = 'hidden';
-        if (input) window.setTimeout(function () { input.focus(); }, 0);
+        if (input) {
+            // The inert-to-active transition may need a paint before a
+            // Chromium input accepts focus. Try within the user gesture first
+            // (for the on-screen keyboard), then retry only while the dialog is
+            // open and the field did not receive focus.
+            input.focus({ preventScroll: true });
+            if (document.activeElement !== input) {
+                window.requestAnimationFrame(function () {
+                    if (overlay.classList.contains('active')) input.focus({ preventScroll: true });
+                });
+            }
+        }
         // search-suggest.js warms its trending-topics panel on this event.
         document.dispatchEvent(new Event('gzn:search-opened'));
     };
@@ -57,6 +68,7 @@
         if (overlay) { overlay.classList.remove('active'); setInert(overlay, true); }
         if (!document.querySelector('.mobile-menu.active')) document.body.style.overflow = '';
         restoreFocus('[aria-controls="searchOverlay"]');
+        document.dispatchEvent(new Event('gzn:search-closed'));
     };
 
     // An explicit choice always wins. With no stored choice we follow the OS
@@ -108,6 +120,22 @@
         if (searchOverlay) {
             searchOverlay.addEventListener('click', function (event) {
                 if (event.target === searchOverlay) window.closeSearch();
+            });
+            searchOverlay.addEventListener('keydown', function (event) {
+                if (event.key !== 'Tab') return;
+                var controls = Array.from(searchOverlay.querySelectorAll('button, input, a[href]')).filter(function (item) {
+                    return !item.disabled && item.tabIndex >= 0 && item.getClientRects().length;
+                });
+                if (!controls.length) return;
+                var first = controls[0];
+                var last = controls[controls.length - 1];
+                if (event.shiftKey && document.activeElement === first) {
+                    event.preventDefault();
+                    last.focus();
+                } else if (!event.shiftKey && document.activeElement === last) {
+                    event.preventDefault();
+                    first.focus();
+                }
             });
         }
         document.addEventListener('keydown', function (event) {

@@ -172,6 +172,40 @@ class PostRepository extends RepositoriesAbstract implements PostInterface
         return $this->applyBeforeExecuteQuery($data)->get();
     }
 
+    public function getArchiveSearch(string $keyword, ?int $topicId, string $sort, int $paginate): LengthAwarePaginator
+    {
+        $data = $this->model
+            ->select(['id', 'name', 'description', 'image', 'author_id', 'author_type', 'views', 'created_at'])
+            ->wherePublished()
+            ->where('created_at', '<=', now())
+            ->whereHas('slugable', fn ($slug) => $slug->where('key', '!=', ''))
+            ->with([
+                'slugable',
+                'categories' => fn ($category) => $category->where('categories.status', 'published'),
+                'author' => fn ($author) => $author->morphWith([\Botble\Author\Models\Author::class => ['slugable']]),
+            ])
+            ->when($topicId !== null, fn ($query) => $query->whereHas('categories', fn ($category) => $category->where('categories.id', $topicId)));
+
+        if ($keyword !== '') {
+            // Literal keyword/phrase search. Use an explicit LIKE escape so
+            // matches behave the same on MySQL and SQLite (including % and _).
+            $patterns = array_unique([$keyword, str_replace('&', '&amp;', $keyword)]);
+            $data->where(function ($query) use ($patterns): void {
+                foreach ($patterns as $pattern) {
+                    $like = '%' . strtr($pattern, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+                    $query->orWhereRaw("posts.name LIKE ? ESCAPE '!'", [$like])
+                        ->orWhereRaw("posts.description LIKE ? ESCAPE '!'", [$like]);
+                }
+            });
+        }
+
+        if ($sort === 'popular') {
+            $data->orderByDesc('views');
+        }
+
+        return $this->applyBeforeExecuteQuery($data->orderByDesc('created_at')->orderByDesc('id'))->paginate($paginate);
+    }
+
     public function getAllPosts(
         int $perPage = 12,
         bool $active = true,

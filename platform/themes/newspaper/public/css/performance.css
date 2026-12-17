@@ -3439,6 +3439,8 @@ body.dark-mode .pagination-wrapper .page-item.disabled .page-link {
     transition: all .15s ease;
 }
 
+.search-suggest-all[hidden] { display: none; }
+
 .search-suggest-chip:hover { border-color: #ffbe0b; background: #fffaf0; color: #121212; }
 
 /* --- Reading progress --------------------------------------------------- */

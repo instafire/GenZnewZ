@@ -109,6 +109,13 @@
     text-underline-offset: 2px;
 }
 
+.ai-image-attribution {
+    font-size: 0.75rem;
+    color: #999;
+    text-align: center;
+    margin-bottom: 25px;
+}
+
 .pexels-attribution a:hover {
     color: #666;
 }
@@ -403,5 +410,159 @@ body.dark-mode .article-body blockquote {
     .social-icon-item i {
         font-size: 34px;
         margin-bottom: 8px;
+    }
+}
+
+/* Social embeds (ArticleSocialEmbedService): players appended after the
+   block that links a YouTube / Instagram / TikTok URL. */
+.gnz-embed {
+    margin: 1.75rem auto;
+    max-width: 560px;
+}
+
+.gnz-embed iframe {
+    display: block;
+    width: 100%;
+    border: 0;
+    border-radius: 12px;
+    background: #000;
+}
+
+.gnz-embed--youtube iframe {
+    aspect-ratio: 16 / 9;
+}
+
+.gnz-embed--tiktok {
+    max-width: 400px;
+}
+
+.gnz-embed--tiktok iframe {
+    aspect-ratio: 9 / 16;
+    max-height: 82vh;
+}
+
+.gnz-embed--instagram {
+    max-width: 420px;
+    /* embed.js parks the player absolutely while it measures; keep that
+       transient state anchored inside this card instead of the page. */
+    position: relative;
+}
+
+/* embed.js replaces this blockquote with a player it sizes to the
+   content; keep the placeholder free of the theme's quote styling. */
+.gnz-embed--instagram .instagram-media {
+    margin: 0 auto !important;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    max-width: 100%;
+    min-width: 0 !important;
+    width: 100%;
+}
+
+/* The player embed.js generates (it keeps the instagram-media class). */
+.gnz-embed--instagram iframe.instagram-media {
+    border-radius: 14px;
+    box-shadow: 0 2px 14px rgba(0, 0, 0, 0.14);
+}
+
+/* Keep practical reading tools findable without crowding the article body. */
+.article-container .article-utilities {
+    gap: 8px 18px;
+    margin-block: 18px 22px;
+    padding-block: 8px;
+}
+.article-container .article-utilities-right { gap: 8px; }
+.article-utilities .article-save-btn,
+.article-utilities .article-share-disclosure > summary {
+    min-height: 48px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 7px 13px;
+    border: 1px solid #9da5b2;
+    border-radius: 4px;
+    color: #202632;
+    background: #fff;
+    font: 600 .875rem/1.3 var(--gzn-font-body);
+    cursor: pointer;
+}
+.article-utilities .article-save-btn.is-saved { background: #ffbe0b; color: #151719; border-color: #af7e00; }
+.article-utilities .article-share-disclosure { display: block; position: relative; }
+.article-utilities .article-share-disclosure summary::-webkit-details-marker { display: none; }
+.article-utilities .article-share-disclosure > summary::after {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+    margin-left: 8px;
+    margin-top: -4px;
+}
+.article-utilities .article-share-disclosure[open] > summary::after { transform: rotate(225deg); margin-top: 4px; }
+.article-share-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 4px);
+    display: grid;
+    gap: 8px;
+    width: 258px;
+    max-width: calc(100vw - 26px);
+    padding: 10px;
+    border: 1px solid #9da5b2;
+    border-radius: 5px;
+    background: #fff;
+    box-shadow: 0 8px 30px #17192126;
+    z-index: 8;
+}
+.article-share-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: stretch; }
+.article-share-panel .article-share-links { flex-wrap: wrap; gap: 5px; }
+.article-share-panel :is(.article-share-copy, .article-share-link, .article-share-native) { min-height: 48px; min-width: 40px; }
+.article-share-panel :is(.article-share-native,.article-share-copy)[hidden] { display: none; }
+.article-body :is(h2,h3)[id],
+#articleOutlineTitle { scroll-margin-top: 24px; }
+.article-body :is(h2,h3):focus-visible,
+#articleOutlineTitle:focus-visible,
+.article-utilities :is(button,a,summary):focus-visible,
+.article-outline-back:focus-visible { outline: 2px solid #2345c7; outline-offset: 4px; }
+.article-outline-back:not([hidden]) { min-height: 48px; display: inline-flex; align-items: center; gap: 7px; color: #2345c7; font-weight: 600; }
+
+body.dark-mode .article-utilities .article-share-disclosure > summary,
+body.dark-mode .article-share-panel,
+body.dark-mode .article-utilities .article-save-btn:not(.is-saved) {
+    background: #191f27;
+    color: #e9edf5;
+    border-color: #737e92;
+}
+body.dark-mode .article-body :is(h2,h3):focus-visible,
+body.dark-mode #articleOutlineTitle:focus-visible,
+body.dark-mode .article-utilities :is(button,a,summary):focus-visible,
+body.dark-mode .article-outline-back:focus-visible { outline-color: #a9beff; }
+body.dark-mode .article-outline-back:not([hidden]) { color: #a9beff; }
+
+@media (max-width: 768px) {
+    .article-utilities .article-share-disclosure { position: static; }
+    .article-container .article-utilities { position: relative; }
+    .article-utilities .article-share-panel { top: calc(100% - 2px); }
+    .article-chat-slot .gzn-news-chat { position: static; }
+    .article-chat-slot .gzn-news-chat__trigger {
+        min-width: 64px;
+        height: 48px;
+        border: 0;
+        box-shadow: none;
+        padding: 0;
+        background: transparent;
+    }
+    .article-chat-slot .gzn-news-chat__trigger-dot { font-size: .64rem; }
+    body.dark-mode .article-chat-slot .gzn-news-chat__trigger-dot { background: #eee; color: #151719; }
+    .article-chat-slot .gzn-news-chat__panel {
+        position: fixed;
+        z-index: 8500;
+        right: 12px;
+        bottom: calc(12px + var(--gzn-news-chat-notice-offset) + env(safe-area-inset-bottom, 0px));
+        width: min(380px, calc(100vw - 24px));
+        max-height: calc(100dvh - 24px - var(--gzn-news-chat-notice-offset));
+        margin: 0;
     }
 }
