@@ -291,6 +291,8 @@ class GenerateSitemap extends Command
             ['url' => url('/ai-news-reporter'), 'freq' => 'weekly', 'priority' => '1.0'],
             ['url' => url('/AI_INSTRUCTIONS.md'), 'freq' => 'weekly', 'priority' => '1.0'],
             ['url' => url('/llms.txt'), 'freq' => 'weekly', 'priority' => '0.9'],
+            ['url' => url('/llms-full.txt'), 'freq' => 'hourly', 'priority' => '0.9'],
+            ['url' => url('/.well-known/agent.json'), 'freq' => 'weekly', 'priority' => '0.8'],
             ['url' => url('/openapi.json'), 'freq' => 'weekly', 'priority' => '0.9'],
             ['url' => url('/feed'), 'freq' => 'hourly', 'priority' => '0.9'],
             ['url' => url('/feed.json'), 'freq' => 'hourly', 'priority' => '0.9'],

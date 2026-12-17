@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
+use Illuminate\Support\Facades\Cache;
 
 /**
  * Public read API for AI agents and other machine consumers.
@@ -25,6 +26,8 @@ class ArticleReaderController extends Controller
 {
     protected const DEFAULT_PER_PAGE = 20;
     protected const MAX_PER_PAGE = 50;
+    protected const LLMS_FULL_DEFAULT_LIMIT = 25;
+    protected const LLMS_FULL_MAX_LIMIT = 50;
 
     public function index(Request $request): JsonResponse
     {
@@ -105,6 +108,62 @@ class ArticleReaderController extends Controller
             return response('Article not found.', 404, ['Content-Type' => 'text/plain; charset=utf-8']);
         }
 
+        return response(
+            $this->articleMarkdown($post) . "\n",
+            200,
+            ['Content-Type' => 'text/markdown; charset=utf-8']
+        );
+    }
+
+    /**
+     * Full-text companion to /llms.txt for AI consumers.
+     * GET /llms-full.txt - the most recent published articles (default 25,
+     * ?limit= up to 50) as a single Markdown document, generated dynamically
+     * from the live archive and cached until the newest article changes, so
+     * one fetch replaces one-request-per-article bulk reads.
+     */
+    public function llmsFull(Request $request): Response
+    {
+        $limit = (int) $request->input('limit', self::LLMS_FULL_DEFAULT_LIMIT);
+        $limit = max(1, min(self::LLMS_FULL_MAX_LIMIT, $limit ?: self::LLMS_FULL_DEFAULT_LIMIT));
+
+        $latest = $this->baseQuery()->limit(1)->first();
+        $cacheKey = 'llms_full_' . $limit . '_' . ($latest?->getKey() ?? 0) . '_' . optional($latest?->updated_at)->getTimestamp();
+
+        $content = Cache::remember($cacheKey, now()->addMinutes(15), function () use ($limit) {
+            $posts = $this->baseQuery()->limit($limit)->get();
+
+            $lines = [
+                '# GenZ NewZ - Full Text (llms-full.txt)',
+                '',
+                '> Full-text companion to https://genznewz.com/llms.txt : the ' . $posts->count() . ' most recent GenZ NewZ articles as clean Markdown in a single document, generated dynamically from the live archive. For the curated index, the read API and the publishing contract, start at https://genznewz.com/llms.txt',
+                '',
+                '- Generated: ' . now()->toIso8601ZuluString(),
+                '- Articles: ' . $posts->count(),
+                '- Read API: ' . url('/api/v1/articles'),
+                '',
+                '---',
+                '',
+            ];
+
+            foreach ($posts as $post) {
+                $lines[] = $this->articleMarkdown($post);
+                $lines[] = '';
+                $lines[] = '---';
+                $lines[] = '';
+            }
+
+            return implode("\n", $lines);
+        });
+
+        return response($content, 200, ['Content-Type' => 'text/plain; charset=utf-8']);
+    }
+
+    /**
+     * Render one article as the Markdown document also served at /{slug}.md.
+     */
+    protected function articleMarkdown(Post $post): string
+    {
         $article = $this->articleArray($post, true);
         $body = HtmlToMarkdown::convert((string) $post->content);
 
@@ -126,11 +185,7 @@ class ArticleReaderController extends Controller
         $lines[] = '';
         $lines[] = $body;
 
-        return response(
-            implode("\n", $lines) . "\n",
-            200,
-            ['Content-Type' => 'text/markdown; charset=utf-8']
-        );
+        return implode("\n", $lines);
     }
 
     protected function baseQuery()
