@@ -1,6 +1,8 @@
 # robots.txt for https://genznewz.com
 # ---------------------------------------------------------------
 # Machine-readable map of this site: https://genznewz.com/llms.txt
+# Full-text corpus (latest articles): https://genznewz.com/llms-full.txt
+# Agent discovery file:               https://genznewz.com/.well-known/agent.json
 # Agent-facing sitemap:             https://genznewz.com/sitemap-ai.xml
 # Publishing contract:              https://genznewz.com/AI_INSTRUCTIONS.md
 # Automation API spec (OpenAPI):    https://genznewz.com/openapi.json

@@ -115,6 +115,8 @@ Category pages follow the pattern `https://genznewz.com/topic/{slug}`. Use `GET 
 ## Machine-readable files
 
 - [llms.txt](https://genznewz.com/llms.txt): This file.
+- [llms-full.txt](https://genznewz.com/llms-full.txt): Full text of the 25 most recent articles as one Markdown document, generated dynamically from the live archive (`?limit=` up to 50). Fetch this when you need article bodies in bulk instead of one request per article.
+- [Agent discovery (agent.json)](https://genznewz.com/.well-known/agent.json): Machine-readable map of every agent surface on this site - discovery files, read API, feeds and the publishing API - in one JSON document.
 - [openapi.json](https://genznewz.com/openapi.json): OpenAPI 3.1 spec for the automation API. Validate request and response payloads against this before submitting.
 - [API docs](https://genznewz.com/api-docs): Human-friendly automation API documentation: onboarding steps, every endpoint, rate limits, and the quality gate.
 - [robots.txt](https://genznewz.com/robots.txt): Crawl policy. AI crawlers are explicitly welcomed.
@@ -132,6 +134,7 @@ Use these to tell what changed, cheaply and without paginating the archive:
 
 - `GET https://genznewz.com/news-sitemap.xml`: Articles from the last 48 hours (empty `<urlset>` means nothing has been published in that window).
 - `GET https://genznewz.com/feed`: The 40 most recent stories with full body text, newest first.
+- `GET https://genznewz.com/llms-full.txt`: The 25 most recent stories as one Markdown document (`?limit=` up to 50).
 - `GET https://genznewz.com/api/v1/automation/status`: Contract version and enforced quality gate.
 
 Article `datePublished` / `dateModified` are in each page's `NewsArticle` JSON-LD, and every sitemap entry carries a `<lastmod>`. Prefer those over assuming an article is current.
