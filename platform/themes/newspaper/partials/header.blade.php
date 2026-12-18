@@ -543,7 +543,8 @@
             </button>
             <a href="{{ url('/todays-paper') }}">Today's Paper</a>
             @if (Theme::get('frontPageTools'))
-                {!! Theme::partial('news-chat-widget') !!}
+                {{-- AI chat hidden 2026-12-17 per Amandeep (chat broken) - restore: uncomment the partial line below and remove this comment --}}
+                {{-- {!! Theme::partial('news-chat-widget') !!} --}}
             @endif
             <button type="button" class="dark-mode-toggle" id="darkModeToggle" title="Toggle Dark Mode" aria-label="Toggle dark mode" aria-pressed="false">
                 <span class="dark-mode-icon">🌙</span>
