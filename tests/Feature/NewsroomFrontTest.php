@@ -171,7 +171,9 @@ class NewsroomFrontTest extends TestCase
         $response = $this->get($story->url);
         $response->assertOk()->assertSee('data-save-article')->assertSee('/js/article-tools.js');
         $this->assertSame(1, substr_count($response->getContent(), '/js/saved-stories.js'));
-        $this->assertSame(1, substr_count($response->getContent(), 'id="gzn-news-chat"'));
+        // AI chat hidden 2026-12-17 (broken widget, includes commented out in
+        // header/footer): articles must render zero chat widgets while hidden.
+        $this->assertSame(0, substr_count($response->getContent(), 'id="gzn-news-chat"'));
     }
 
     private function page(string $path): DOMXPath
@@ -182,8 +184,10 @@ class NewsroomFrontTest extends TestCase
         $document->loadHTML($response->getContent(), LIBXML_NOERROR | LIBXML_NOWARNING | LIBXML_NONET);
 
         $page = new DOMXPath($document);
-        $this->assertCount(1, $page->query('//*[@id="gzn-news-chat"]'));
-        $this->assertCount(1, $page->query('//header//button[@data-chat-toggle]'));
+        // AI chat hidden 2026-12-17 (broken widget, includes commented out in
+        // header/footer): no chat widget or toggle renders while hidden.
+        $this->assertCount(0, $page->query('//*[@id="gzn-news-chat"]'));
+        $this->assertCount(0, $page->query('//header//button[@data-chat-toggle]'));
         $this->assertCount(1, $page->query('//*[@id="darkModeToggle"]'));
 
         $this->assertCount(1, $page->query('//script[contains(@src, "/js/saved-stories.js")]'));

@@ -163,7 +163,8 @@
 
 
 @unless (Theme::get('frontPageTools'))
-    {!! Theme::partial('news-chat-widget') !!}
+    {{-- AI chat hidden 2026-12-17 per Amandeep (chat broken) - restore: uncomment the partial line below and remove this comment --}}
+    {{-- {!! Theme::partial('news-chat-widget') !!} --}}
 @endunless
 
 
