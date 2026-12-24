@@ -161,6 +161,33 @@ class ThemeServiceProvider extends ServiceProvider
                         'updated_at' => now(),
                     ]);
 
+                    // Also add the subscriber to Loops, where the welcome
+                    // workflow lives. Runs after the response is sent and can
+                    // never block or fail the signup: no API key configured =
+                    // skipped, Loops unreachable = logged and dropped.
+                    $loopsEmail = $request->email;
+                    app()->terminating(function () use ($loopsEmail) {
+                        $apiKey = env('LOOPS_API_KEY');
+                        if (! $apiKey) {
+                            return;
+                        }
+                        try {
+                            \Illuminate\Support\Facades\Http::withToken($apiKey)
+                                ->timeout(5)
+                                ->acceptJson()
+                                ->post('https://app.loops.so/api/v1/contacts/create', [
+                                    'email' => $loopsEmail,
+                                    'subscribed' => true,
+                                    'source' => 'genznewz.com newsletter form',
+                                    'mailingLists' => [
+                                        env('LOOPS_NEWSLETTER_LIST_ID', 'cmy0e1ngo1gzu0kxufeezhsiu') => true,
+                                    ],
+                                ]);
+                        } catch (\Exception $e) {
+                            \Log::warning('Loops sync failed for newsletter signup: ' . $e->getMessage());
+                        }
+                    });
+
                     return response()->json([
                         'success' => true,
                         // No confirmation email is sent by this endpoint, so the
